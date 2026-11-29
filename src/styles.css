@@ -222,7 +222,7 @@ table.t tbody tr:hover td { background: #f2f7f6; }
 .r { text-align: right !important; }
 .foot { font-size: .8rem; color: var(--muted); margin-top: 8px; }
 
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; overflow: hidden; }
 @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
 .compare .side { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
 .compare .side header { display: flex; gap: 10px; align-items: center; padding: 14px 18px; background: var(--mist); font-family: var(--display); font-weight: 700; color: var(--petrol); }
@@ -421,3 +421,33 @@ table.t tbody tr:hover td { background: #f2f7f6; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- ajustes responsivos ---------- */
+.content-layout > *, .admin-main, .blocks > * { min-width: 0; }
+html, body { overflow-x: hidden; }
+@media (max-width: 640px) {
+  .course-hero .arches, .intro .arches { opacity: .22; width: 520px; right: -160px; }
+  .course-hero { padding: 32px 0 56px; }
+  .who .small .muted { display: none; }
+  .who .small { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-head h1 { font-size: 1.5rem; }
+  .blocks { gap: 30px; }
+  .card, .icard, .kpi { padding: 16px; }
+  .exercise, .sim { padding: 16px; }
+  table.t { font-size: .85rem; }
+  table.t th, table.t td { padding: 9px 10px; }
+  .wf { height: 220px; gap: 4px; }
+  .wf .lab { font-size: .68rem; }
+  .wf .val { font-size: .72rem; }
+  .qprompt { font-size: 1.2rem; }
+  .opt { padding: 12px; min-height: 54px; font-size: .95rem; }
+  .live-top .wrap { gap: 10px; }
+  .modal { padding: 20px; }
+  .segmented button { font-size: .82rem; padding: 10px 4px; }
+  .screen-top { flex-wrap: wrap; padding: 12px 16px; }
+  .screen-main { padding: 8px 16px 20px; }
+}
+table.t td.r, table.t th.r { white-space: nowrap; }
+.wf .lab { overflow-wrap: anywhere; line-height: 1.15; }
+.sim-row strong { white-space: nowrap; text-align: right; }
+.sim-row { gap: 10px; }

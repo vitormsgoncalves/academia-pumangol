@@ -42,7 +42,8 @@ begin
     'id', d.id, 'number', d.number, 'title', d.title, 'subtitle', d.subtitle,
     'guiding_question', d.guiding_question, 'duration', d.duration, 'deliverable', d.deliverable,
     'pdf_path', d.pdf_path, 'content', d.content,
-    'study_count', (select count(*) from public.ap_questions q where q.day_id = d.id and q.active),
+    'study_count', (select count(*) from public.ap_questions q where q.day_id = d.id and q.active
+                    and (q.kind = 'estudo' or exists (select 1 from public.ap_live_sessions s2 where s2.status = 'terminada' and q.id = any(s2.question_ids)))),
     'materials', coalesce((select jsonb_agg(to_jsonb(m) order by m.sort, m.created_at) from public.ap_materials m where m.course_id = c.id and (m.day_id = d.id or m.day_id is null)), '[]'::jsonb)
   );
 end $$;

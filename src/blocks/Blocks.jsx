@@ -375,7 +375,7 @@ function Simulator({ b }) {
           <div className="sim-row"><span>Facturação</span><strong>{fmtKz(r.fact)}</strong></div>
           <div className="sim-row"><span>Margem combustível ({fmtN(r.comb / (r.litros || 1), 2)} Kz/l)</span><strong>{fmtKz(r.comb)}</strong></div>
           <div className="sim-row"><span>Margem loja, lubrificantes e serviços</span><strong>{fmtKz(r.naoComb)}</strong></div>
-          <div className="sim-row"><span>Perdas de stock</span><strong style={{ color: r.perdas ? 'var(--pg-red)' : undefined }}>−{fmtKz(r.perdas)}</strong></div>
+          <div className="sim-row"><span>Perdas de stock</span><strong style={{ color: r.perdas ? 'var(--pg-red)' : undefined }}>{r.perdas ? '−' : ''}{fmtKz(r.perdas)}</strong></div>
           <div className="sim-row"><span>Custos operacionais</span><strong>−{fmtKz(v.custos * 1e6)}</strong></div>
           <motion.div className={`sim-big ${r.res < 0 ? 'neg' : ''}`} layout>
             <div className="small" style={{ opacity: .8 }}>Resultado operacional</div>
