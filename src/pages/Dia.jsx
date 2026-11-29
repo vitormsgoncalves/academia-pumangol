@@ -63,8 +63,9 @@ export default function Dia() {
   }, [dayId])
 
   const loadLive = useCallback(async () => {
+    const t0 = performance.now()
     const l = await rpc('ap_get_live', { p_code: store.code, p_day: dayId }).catch(() => null)
-    if (l?.server_time) setServerTime(l.server_time)
+    if (l?.server_time) setServerTime(l.server_time, performance.now() - t0)
     setLive((prev) => {
       if (l && (!prev || prev.session.status !== l.session.status) && ['espera', 'a_decorrer'].includes(l.session.status)) setLiveOpen(true)
       return l

@@ -23,9 +23,12 @@ export function fileUrl(path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
-// relógio do servidor: diferença entre o servidor e este dispositivo
-let offset = 0
-export function setServerTime(iso) {
-  if (iso) offset = new Date(iso).getTime() - Date.now()
+// relógio do servidor (monotónico: não depende do relógio do dispositivo)
+let base = null
+let perf0 = 0
+export function setServerTime(iso, rttMs = 0) {
+  if (!iso) return
+  base = new Date(iso).getTime() + rttMs / 2
+  perf0 = performance.now()
 }
-export const serverNow = () => Date.now() + offset
+export const serverNow = () => (base === null ? Date.now() : base + (performance.now() - perf0))

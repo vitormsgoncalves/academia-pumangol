@@ -109,7 +109,7 @@ export default function LiveQuiz({ live, participant, onClose }) {
     <motion.div className="live-overlay" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }}>
       <div className="live-top">
         <div className="wrap">
-          <span className="live-pill"><span className="live-dot" />Ao vivo</span>
+          {ended ? <span className="live-pill" style={{ background: 'var(--leaf)', color: 'var(--petrol-ink)' }}>Terminado</span> : <span className="live-pill"><span className="live-dot" />Ao vivo</span>}
           <strong style={{ flex: 1 }}>{s.title}</strong>
           {clk.phase === 'pergunta' && s.status === 'a_decorrer' && <ArchTimer remaining={clk.remaining} total={clk.window} />}
           {s.status === 'a_decorrer' && !ended && <span className="small" style={{ opacity: .8 }}>Total {fmtClock(clk.totalLeft)}</span>}

@@ -30,7 +30,9 @@ export default function Ecra() {
   useEffect(() => {
     if (!admin) return
     ;(async () => {
-      setServerTime(await rpc('ap_server_time'))
+      const t0 = performance.now()
+      const st = await rpc('ap_server_time')
+      setServerTime(st, performance.now() - t0)
       const ses = await loadSession()
       if (!ses) return
       const { data: q } = await supabase.from('ap_questions').select('*').in('id', ses.question_ids)
