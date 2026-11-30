@@ -6,7 +6,7 @@ export const SUPABASE_KEY = 'sb_publishable_24B3V_Kp55rV1vb8qxfFzA_Q-cTRvHD'
 export const BUCKET = 'academia'
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, storageKey: 'academia-pumangol-auth' },
+  auth: { persistSession: true, storageKey: 'academia-pumangol-auth', flowType: 'pkce', detectSessionInUrl: true },
   realtime: { params: { eventsPerSecond: 10 } },
 })
 
