@@ -588,7 +588,7 @@ function GutBoard({ b, items }) {
       <div className="gut">
         {ranked.map((r, pos) => (
           <motion.div layout key={r.i} className="gut-row" transition={{ type: 'spring', stiffness: 350, damping: 30 }}>
-            <span className="gut-pos">{pos + 1}.º</span>
+            <span className="gut-pos">{ranked.findIndex((x) => x.s === r.s) + 1}.º</span>
             <span className="gut-name">{r.l}</span>
             {['g', 'u', 't'].map((key) => (
               <label key={key} className="gut-sel"><span>{key.toUpperCase()}</span>
