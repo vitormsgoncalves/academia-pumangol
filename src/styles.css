@@ -452,3 +452,34 @@ table.t td.r, table.t th.r { white-space: nowrap; }
 .wf .lab { overflow-wrap: anywhere; line-height: 1.15; }
 .sim-row strong { white-space: nowrap; text-align: right; }
 .sim-row { gap: 10px; }
+
+/* semáforos em tabelas */
+.light-cell { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.light { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .78rem; padding: 3px 9px 3px 7px; border-radius: 999px; white-space: nowrap; }
+.light::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.light.green { background: var(--leaf-soft); color: var(--pg-green); }
+.light.amber { background: #fff1cc; color: #8a5d00; }
+.light.red { background: var(--red-soft); color: var(--pg-red); }
+/* pareto */
+.pareto { display: flex; gap: 10px; height: 260px; align-items: stretch; }
+.pcol { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.pcum { font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.parea { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.pbar { width: 76%; margin: 0 auto; background: var(--line); border-radius: 6px 6px 0 0; display: flex; justify-content: center; }
+.pbar.top { background: var(--petrol); }
+.pbar span { color: #fff; font-weight: 800; font-size: .85rem; padding-top: 4px; }
+.pbar:not(.top) span { color: var(--petrol-ink); }
+.plab { font-size: .76rem; color: var(--muted); text-align: center; margin-top: 6px; overflow-wrap: anywhere; line-height: 1.15; }
+/* GUT */
+.gut { display: flex; flex-direction: column; gap: 8px; }
+.gut-row { display: grid; grid-template-columns: 42px 1fr repeat(3, 56px) 56px; gap: 8px; align-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-m); padding: 10px 12px; }
+.gut-pos { font-family: var(--display); font-weight: 800; color: var(--petrol); }
+.gut-sel { display: flex; flex-direction: column; font-size: .68rem; font-weight: 700; color: var(--muted); }
+.gut-sel select { border: 1.5px solid var(--line); border-radius: 8px; padding: 4px; color: var(--petrol-ink); background: #fff; }
+.gut-score { font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: var(--pg-green); text-align: right; }
+@media (max-width: 640px) {
+  .gut-row { grid-template-columns: 34px 1fr 1fr 1fr 48px; }
+  .gut-pos { grid-row: 1 / 3; }
+  .gut-name { grid-column: 2 / 6; }
+  .pareto { height: 220px; gap: 4px; }
+}

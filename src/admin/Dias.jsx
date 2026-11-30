@@ -19,6 +19,8 @@ const TEMPLATES = {
   waterfall: { t: 'waterfall', title: 'Ponte', steps: [{ l: 'Início', v: 4, total: true }, { l: 'Variação', v: -1 }, { l: 'Fim', v: 3, total: true }] },
   glossary: { t: 'glossary', title: 'Glossário', items: [{ term: 'Termo', def: 'Definição' }] },
   exercise: { t: 'exercise', audience: 'Gestores', title: 'Exercício', data: 'Dados', tasks: ['Tarefa'], solution: { lines: ['Linha'], decision: 'Decisão' } },
+  pareto: { t: 'pareto', title: 'Pareto', caption: '', items: [{ l: 'Causa A', v: 19 }, { l: 'Causa B', v: 12 }, { l: 'Causa C', v: 8 }], cut: 85, note: '' },
+  calc: { t: 'calc', kind: 'semaforo', title: 'Calculadora', text: '', defaults: { a: 600000, c: 580000, e: 0 }, unit: ' l', min: 0, max: 800000, step: 5000 },
   reflect: { t: 'reflect', title: 'Reflexão', items: [{ title: 'Pergunta', text: 'Texto' }] },
 }
 const ICONS = 'flag target users calendar presentation handshake clipboard calculator map split file rocket trending-down trending-up lightbulb layers fuel filter building hash wallet package clock credit-card alert zap lock bar-chart shield search ruler check eye scale pencil book folder radio sparkles trophy gauge info graduation'

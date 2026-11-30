@@ -64,6 +64,22 @@ function Kpis({ b }) {
   )
 }
 
+// Células com "Verde", "Amarelo" ou "Vermelho" ganham um semáforo
+const LIGHT = { Verde: 'green', Amarelo: 'amber', Vermelho: 'red' }
+function Cell({ v }) {
+  const t = String(v ?? '')
+  const m = t.match(/(Verde|Amarelo|Vermelho)/)
+  if (!m) return t
+  const [before, after] = [t.slice(0, m.index).trim(), t.slice(m.index + m[1].length).trim()]
+  return (
+    <span className="light-cell">
+      {before && <span>{before}</span>}
+      <motion.span className={`light ${LIGHT[m[1]]}`} initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 400, damping: 15 }}>{m[1]}</motion.span>
+      {after && <span>{after}</span>}
+    </span>
+  )
+}
+
 function Table({ b }) {
   const al = b.align || []
   return (
@@ -76,7 +92,7 @@ function Table({ b }) {
             {b.rows.map((r, i) => (
               <motion.tr key={i} className={(b.total && i === b.rows.length - 1 ? 'total ' : '') + (b.highlightRow === i ? 'hl' : '')}
                 initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                {r.map((c, j) => <td key={j} className={al[j] === 'r' ? 'r' : ''}>{c}</td>)}
+                {r.map((c, j) => <td key={j} className={al[j] === 'r' ? 'r' : ''}><Cell v={c} /></td>)}
               </motion.tr>
             ))}
           </tbody>
@@ -321,15 +337,15 @@ function Reflect({ b }) {
 function Deliverable({ b }) {
   return (
     <section>
-      <Table b={{ title: b.title, cols: b.cols, rows: b.rows }} />
+      <Table b={{ title: b.title, cols: b.cols, rows: b.rows, foot: b.foot }} />
       <div className="row" style={{ marginTop: 12 }}>
         <div className="callout ok" style={{ flex: 1 }}>
           <MotionIcon name="clipboard" />
-          <div><h3>Três perguntas obrigatórias</h3><ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>{b.questions.map((q, i) => <li key={i}>{q}</li>)}</ol></div>
+          <div><h3>{b.questionsTitle || 'Três perguntas obrigatórias'}</h3><ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>{(b.questions || []).map((q, i) => <li key={i}>{q}</li>)}</ol></div>
         </div>
       </div>
-      <a className="btn leaf" style={{ marginTop: 12 }} href={new URL('templates/Ficha_Leitura_Mensal_Dia1.xlsx', document.baseURI).href} download>
-        <Download size={18} /> Descarregar a ficha em Excel
+      <a className="btn leaf" style={{ marginTop: 12 }} href={new URL(b.file || 'templates/Ficha_Leitura_Mensal_Dia1.xlsx', document.baseURI).href} download>
+        <Download size={18} /> {b.fileLabel || 'Descarregar a ficha em Excel'}
       </a>
     </section>
   )
@@ -416,9 +432,180 @@ function Generator({ b }) {
   )
 }
 
+// Pareto: barras ordenadas + percentagem acumulada
+function Pareto({ b }) {
+  const total = b.items.reduce((t, x) => t + x.v, 0)
+  const max = Math.max(...b.items.map((x) => x.v))
+  let acc = 0
+  return (
+    <section className="chart">
+      <h3 style={{ marginBottom: 6 }}>{b.title}</h3>
+      {b.caption && <p className="small muted" style={{ marginBottom: 12 }}>{b.caption}</p>}
+      <div className="pareto">
+        {b.items.map((it, i) => {
+          acc += it.v
+          const cum = (acc / total) * 100
+          const top = cum <= (b.cut || 85) + 0.01
+          return (
+            <div className="pcol" key={i}>
+              <motion.span className="pcum" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: .4 + i * .15 }}>{fmtN(cum, 1)}%</motion.span>
+              <div className="parea">
+                <motion.div className={`pbar ${top ? 'top' : ''}`} initial={{ height: 0 }} whileInView={{ height: `${(it.v / max) * 100}%` }} viewport={{ once: true }} transition={{ duration: .6, delay: i * .12 }}>
+                  <span>{fmtN(it.v)}</span>
+                </motion.div>
+              </div>
+              <span className="plab">{it.l}</span>
+            </div>
+          )
+        })}
+      </div>
+      {b.note && <p className="foot" style={{ fontSize: '.95rem', color: 'var(--petrol)', fontWeight: 600 }}>{b.note}</p>}
+    </section>
+  )
+}
+
+function Slider({ label, value, set, min, max, step = 1, fmt = (x) => fmtN(x) }) {
+  return (
+    <label className="slider">
+      <span className="top"><span>{label}</span><b>{fmt(value)}</b></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} />
+    </label>
+  )
+}
+function Out({ rows, big, bigLabel, tone, note }) {
+  return (
+    <div className="sim-out">
+      {rows.map(([l, v], i) => <div className="sim-row" key={i}><span>{l}</span><strong>{v}</strong></div>)}
+      <motion.div className={`sim-big ${tone === 'red' ? 'neg' : ''}`} style={tone === 'amber' ? { background: 'var(--amber)' } : tone === 'green' ? { background: 'var(--pg-green)' } : undefined} layout>
+        <div className="small" style={{ opacity: .85 }}>{bigLabel}</div>
+        <motion.div className="v" key={String(big)} initial={{ scale: 1.08 }} animate={{ scale: 1 }}>{big}</motion.div>
+      </motion.div>
+      {note && <p className="small muted">{note}</p>}
+    </div>
+  )
+}
+
+// Calculadoras interactivas (Dias 2 e 3)
+function Calc({ b }) {
+  const k = b.kind
+  const d = b.defaults || {}
+  const [a, setA] = useState(d.a ?? 0), [c, setC] = useState(d.c ?? 0), [e, setE] = useState(d.e ?? 0), [f, setF] = useState(d.f ?? 0)
+  let body
+  if (k === 'equilibrio') {
+    // a = litros, c = custos (M Kz), e = margem não-combustível (M Kz), f = margem comb. (M Kz)
+    const eq = ((c - e) * 1e6) / a, real = (f * 1e6) / a, folga = real - eq
+    body = <>
+      <div className="stack">
+        <Slider label="Litros vendidos" value={a} set={setA} min={100000} max={800000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+        <Slider label="Custos operacionais" value={c} set={setC} min={5} max={25} step={0.1} fmt={(x) => fmtN(x, 1) + ' M Kz'} />
+        <Slider label="Margem não-combustível" value={e} set={setE} min={0} max={15} step={0.1} fmt={(x) => fmtN(x, 2) + ' M Kz'} />
+        <Slider label="Margem do combustível" value={f} set={setF} min={2} max={25} step={0.1} fmt={(x) => fmtN(x, 2) + ' M Kz'} />
+      </div>
+      <Out rows={[['Custo operacional por litro', fmtN((c * 1e6) / a, 1) + ' Kz/l'], ['Margem real do combustível', fmtN(real, 1) + ' Kz/l'], ['Loja e serviços pagam', fmtN((e * 1e6) / a, 1) + ' Kz/l']]}
+        bigLabel="Margem de equilíbrio do combustível" big={fmtN(eq, 1) + ' Kz/l'} tone={folga >= 0 ? 'green' : 'red'}
+        note={folga >= 0 ? `Folga de +${fmtN(folga, 1)} Kz/l sobre o equilíbrio.` : `Faltam ${fmtN(-folga, 1)} Kz/l para cobrir os custos.`} />
+    </>
+  } else if (k === 'semaforo') {
+    // a = meta, c = realizado, e = 1 se for custo (quanto menos melhor)
+    const dev = a ? ((c - a) / a) * 100 : 0
+    const unfav = e ? dev : -dev
+    const tone = unfav <= 2 ? 'green' : unfav <= 5 ? 'amber' : 'red'
+    const name = { green: 'Verde', amber: 'Amarelo', red: 'Vermelho' }[tone]
+    body = <>
+      <div className="stack">
+        <Slider label="Meta" value={a} set={setA} min={b.min ?? 0} max={b.max ?? 1000000} step={b.step ?? 1000} fmt={(x) => fmtN(x) + (b.unit || '')} />
+        <Slider label="Realizado" value={c} set={setC} min={b.min ?? 0} max={b.max ?? 1000000} step={b.step ?? 1000} fmt={(x) => fmtN(x) + (b.unit || '')} />
+        <div className="segmented" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <button type="button" aria-pressed={!e} onClick={() => setE(0)}>Quanto mais, melhor</button>
+          <button type="button" aria-pressed={!!e} onClick={() => setE(1)}>Custo: quanto menos, melhor</button>
+        </div>
+      </div>
+      <Out rows={[['Desvio', (c - a >= 0 ? '+' : '') + fmtN(c - a) + (b.unit || '')], ['Desvio %', (dev >= 0 ? '+' : '') + fmtN(dev, 1) + '%'], ['Leitura', unfav > 0 ? 'Desfavorável' : 'Favorável']]}
+        bigLabel="Estado do semáforo" big={name} tone={tone} note="Verde: até 2% desfavorável · Amarelo: 2% a 5% · Vermelho: mais de 5%." />
+    </>
+  } else if (k === 'encomenda') {
+    // a = litros/mês, c = dias de reposição, e = dias de segurança, f = capacidade do tanque
+    const dia = a / 31, pe = dia * (c + e)
+    body = <>
+      <div className="stack">
+        <Slider label="Litros vendidos no mês" value={a} set={setA} min={50000} max={600000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+        <Slider label="Dias de reposição" value={c} set={setC} min={0.5} max={6} step={0.5} fmt={(x) => fmtN(x, 1) + ' dias'} />
+        <Slider label="Dias de segurança" value={e} set={setE} min={0} max={5} step={0.5} fmt={(x) => fmtN(x, 1) + ' dias'} />
+        <Slider label="Capacidade do tanque" value={f} set={setF} min={10000} max={120000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+      </div>
+      <Out rows={[['Venda média diária', fmtN(dia) + ' l/dia'], ['Cobertura máxima do tanque', fmtN(f / dia, 1) + ' dias']]}
+        bigLabel="Ponto de encomenda" big={fmtN(Math.round(pe / 100) * 100) + ' l'} tone={pe > f ? 'red' : undefined}
+        note={pe > f ? 'O ponto de encomenda é maior do que o tanque: é preciso mais entregas ou mais capacidade.' : 'Quando a medição da manhã fica abaixo deste valor, o pedido já devia ter saído.'} />
+    </>
+  } else if (k === 'ruptura') {
+    // a = litros/mês do produto, c = horas de ruptura, e = margem Kz/l
+    const lh = a / 31 / 24, l = lh * c
+    body = <>
+      <div className="stack">
+        <Slider label="Litros vendidos no mês (produto)" value={a} set={setA} min={50000} max={600000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+        <Slider label="Horas de ruptura" value={c} set={setC} min={0} max={120} step={1} fmt={(x) => x + ' h'} />
+        <Slider label="Margem por litro" value={e} set={setE} min={10} max={40} step={0.5} fmt={(x) => fmtN(x, 1) + ' Kz/l'} />
+      </div>
+      <Out rows={[['Ritmo de venda', fmtN(lh) + ' l/hora'], ['Litros não vendidos', fmtN(l) + ' l']]}
+        bigLabel="Margem perdida" big={fmtKz(l * e)} tone={c > 12 ? 'red' : c > 4 ? 'amber' : 'green'} note="Não inclui as vendas perdidas na loja enquanto a pista está parada." />
+    </>
+  } else if (k === 'volmix') {
+    // a = litros orçados, c = margem/l orçada, e = litros reais, f = margem/l real
+    const vol = (e - a) * c, mix = e * (f - c)
+    body = <>
+      <div className="stack">
+        <Slider label="Litros orçados" value={a} set={setA} min={100000} max={800000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+        <Slider label="Margem orçada por litro" value={c} set={setC} min={15} max={25} step={0.001} fmt={(x) => fmtN(x, 3) + ' Kz/l'} />
+        <Slider label="Litros reais" value={e} set={setE} min={100000} max={800000} step={5000} fmt={(x) => fmtN(x) + ' l'} />
+        <Slider label="Margem real por litro" value={f} set={setF} min={15} max={25} step={0.001} fmt={(x) => fmtN(x, 3) + ' Kz/l'} />
+      </div>
+      <Out rows={[['Efeito volume', (vol >= 0 ? '+' : '') + fmtN(vol) + ' Kz'], ['Efeito mix', (mix >= 0 ? '+' : '') + fmtN(mix) + ' Kz'], ['Efeito dominante', Math.abs(vol) >= Math.abs(mix) ? 'Volume' : 'Mix']]}
+        bigLabel="Desvio total da margem" big={(vol + mix >= 0 ? '+' : '') + fmtN(vol + mix) + ' Kz'} tone={vol + mix < 0 ? 'red' : 'green'}
+        note="Volume = (litros reais − orçados) × margem orçada/l · Mix = litros reais × (margem real/l − orçada/l)." />
+    </>
+  } else if (k === 'gut') {
+    const items = b.items || []
+    return <GutBoard b={b} items={items} />
+  }
+  return (
+    <section>
+      <Title>{b.title}</Title>
+      {b.text && <p className="muted" style={{ marginBottom: 12 }}>{b.text}</p>}
+      <div className="sim">{body}</div>
+    </section>
+  )
+}
+
+function GutBoard({ b, items }) {
+  const [rows, setRows] = useState(items.map((x) => ({ ...x })))
+  const set = (i, key) => (e) => { const r = [...rows]; r[i] = { ...r[i], [key]: Number(e.target.value) }; setRows(r) }
+  const ranked = [...rows].map((r, i) => ({ ...r, i, s: r.g * r.u * r.t })).sort((x, y) => y.s - x.s)
+  return (
+    <section>
+      <Title>{b.title}</Title>
+      {b.text && <p className="muted" style={{ marginBottom: 12 }}>{b.text}</p>}
+      <div className="gut">
+        {ranked.map((r, pos) => (
+          <motion.div layout key={r.i} className="gut-row" transition={{ type: 'spring', stiffness: 350, damping: 30 }}>
+            <span className="gut-pos">{pos + 1}.º</span>
+            <span className="gut-name">{r.l}</span>
+            {['g', 'u', 't'].map((key) => (
+              <label key={key} className="gut-sel"><span>{key.toUpperCase()}</span>
+                <select value={r[key]} onChange={set(r.i, key)} aria-label={`${key.toUpperCase()} de ${r.l}`}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select>
+              </label>
+            ))}
+            <span className="gut-score">{r.s}</span>
+          </motion.div>
+        ))}
+      </div>
+      <p className="foot">G = Gravidade · U = Urgência · T = Tendência (1 a 5). Mude as notas e veja a ordem mudar.</p>
+    </section>
+  )
+}
+
 const MAP = { intro: Intro, cards: Cards, message: Message, kpis: Kpis, table: Table, compare: Compare, formula: Formula, callout: Callout, list: List,
   steps6: Steps6, bars: Bars, waterfall: Waterfall, split: Split, glossary: Glossary, exercise: Exercise, reflect: Reflect, deliverable: Deliverable,
-  simulator: Simulator, generator: Generator }
+  simulator: Simulator, generator: Generator, pareto: Pareto, calc: Calc }
 
 export const BLOCK_TYPES = Object.keys(MAP)
 
