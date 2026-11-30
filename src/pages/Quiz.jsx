@@ -8,9 +8,9 @@ import { Spinner } from '../components/ui'
 const LETTERS = 'ABCDEF'
 
 // Uma pergunta com resposta e reacção imediata
-export function QuestionCard({ q, index, total, result, onAnswer, disabled, distribution, extra }) {
+export function QuestionCard({ q, index, total, result, chosen, onAnswer, disabled, distribution, extra }) {
   const [picked, setPicked] = useState(null)
-  const choose = (i) => { if (disabled || result || picked !== null) return; setPicked(i); onAnswer(i) }
+  const choose = (i) => { if (disabled || result || picked !== null || chosen !== undefined) return; setPicked(i); onAnswer(i) }
   const sum = distribution ? Object.values(distribution).reduce((a, b) => a + b, 0) : 0
   return (
     <motion.div className="quiz" key={q.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: .3 }}>
@@ -19,7 +19,7 @@ export function QuestionCard({ q, index, total, result, onAnswer, disabled, dist
       <div className="opts" role="radiogroup" aria-label="Opções">
         {q.options.map((o, i) => {
           let cls = 'opt'
-          const mine = (result?.choice ?? picked) === i
+          const mine = (result?.choice ?? chosen ?? picked) === i
           if (result && result.correct === i) cls += ' right'
           else if (result && mine) cls += ' wrong'
           else if (mine) cls += ' picked'

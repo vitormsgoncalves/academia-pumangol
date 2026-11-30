@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Save, Play, Pause, SkipForward, Square, RotateCcw, Monitor, DoorOpen, Trash2 } from 'lucide-react'
+import { Plus, Save, Play, Pause, SkipForward, Square, RotateCcw, Monitor, DoorOpen, Trash2, Eye } from 'lucide-react'
 import { supabase, rpc } from '../lib/supabase'
 import { toast, Modal, fmtN } from '../components/ui'
 import { Header, NoCourse, useDays, DaySelect } from './common'
@@ -41,7 +41,7 @@ export default function Sessoes({ course }) {
   async function save(e) {
     e.preventDefault()
     if (!edit.question_ids.length) return toast('Escolha pelo menos uma pergunta')
-    const f = { title: edit.title, question_ids: edit.question_ids, duration_minutes: Number(edit.duration_minutes), reveal_seconds: Number(edit.reveal_seconds), day_id: dayId }
+    const f = { title: edit.title, question_ids: edit.question_ids, duration_minutes: Number(edit.duration_minutes), reveal_seconds: Number(edit.reveal_seconds), auto_advance: !!edit.auto_advance, day_id: dayId }
     const { error } = edit.id ? await supabase.from('ap_live_sessions').update(f).eq('id', edit.id) : await supabase.from('ap_live_sessions').insert(f)
     if (error) return toast(error.message)
     toast('Sessão guardada'); setEdit(null); load()
@@ -56,7 +56,7 @@ export default function Sessoes({ course }) {
     <div className="stack" style={{ gap: 16 }}>
       <Header title="Sessões ao vivo" sub="Defina quantos minutos dura a sessão: a plataforma divide o tempo pelas perguntas e avança sozinha.">
         <DaySelect days={days} value={dayId} onChange={setDayId} />
-        <button className="btn" onClick={() => setEdit({ title: 'Questionário', question_ids: questions.filter((q) => q.kind === 'sessao' && q.active).map((q) => q.id), duration_minutes: 10, reveal_seconds: 6 })}><Plus size={18} />Nova sessão</button>
+        <button className="btn" onClick={() => setEdit({ title: 'Questionário', question_ids: questions.filter((q) => q.kind === 'sessao' && q.active).map((q) => q.id), duration_minutes: 10, reveal_seconds: 6, auto_advance: false })}><Plus size={18} />Nova sessão</button>
       </Header>
       {sessions.map((s) => {
         const [lab, tone] = STATUS[s.status]
@@ -66,7 +66,7 @@ export default function Sessoes({ course }) {
             <div className="row">
               <div style={{ flex: 1 }}>
                 <h3>{s.title}</h3>
-                <div className="small muted">{s.question_ids.length} perguntas · {fmtN(s.duration_minutes, 1)} min · {fmtN(perQ(s))} s por pergunta (inclui {s.reveal_seconds} s de resultado)</div>
+                <div className="small muted">{s.question_ids.length} perguntas · {fmtN(perQ(s))} s para responder a cada uma · {s.auto_advance ? `avança sozinha (${s.reveal_seconds} s de resultado)` : 'pausa entre perguntas: o formador avança'}</div>
               </div>
               <span className={`tag ${tone}`}>{lab}</span>
             </div>
@@ -75,7 +75,8 @@ export default function Sessoes({ course }) {
               {['preparada', 'espera'].includes(s.status) && <button className="btn sm leaf" onClick={() => act(s, 'iniciar')}><Play size={15} />Iniciar agora</button>}
               {s.status === 'a_decorrer' && <button className="btn sm ghost" onClick={() => act(s, 'pausar')}><Pause size={15} />Pausar</button>}
               {s.status === 'pausa' && <button className="btn sm leaf" onClick={() => act(s, 'retomar')}><Play size={15} />Retomar</button>}
-              {['a_decorrer', 'pausa'].includes(s.status) && <button className="btn sm ghost" onClick={() => act(s, 'avancar')}><SkipForward size={15} />Próxima pergunta</button>}
+              {['a_decorrer', 'pausa'].includes(s.status) && <button className="btn sm ghost" onClick={() => act(s, 'revelar')}><Eye size={15} />Mostrar resposta já</button>}
+              {['a_decorrer', 'pausa'].includes(s.status) && <button className="btn sm leaf" onClick={() => act(s, 'avancar')}><SkipForward size={15} />Próxima pergunta</button>}
               {open && <button className="btn sm danger" onClick={() => act(s, 'terminar')}><Square size={15} />Terminar</button>}
               <a className="btn sm ghost" href={`#/ecra/${s.id}`} target="_blank" rel="noreferrer"><Monitor size={15} />Ecrã do formador</a>
               {!open && <button className="btn sm ghost" onClick={() => setEdit({ ...s })}>Editar</button>}
@@ -92,13 +93,22 @@ export default function Sessoes({ course }) {
           <form className="stack" onSubmit={save}>
             <h2>{edit.id ? 'Editar sessão' : 'Nova sessão'}</h2>
             <div className="field"><label>Título</label><input className="input" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></div>
+            <div className="field">
+              <label>Entre perguntas</label>
+              <div className="segmented" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <button type="button" aria-pressed={!edit.auto_advance} onClick={() => setEdit({ ...edit, auto_advance: false })}><Pause size={18} />Pausa: eu avanço</button>
+                <button type="button" aria-pressed={!!edit.auto_advance} onClick={() => setEdit({ ...edit, auto_advance: true })}><SkipForward size={18} />Avança sozinha</button>
+              </div>
+            </div>
             <div className="grid2">
-              <div className="field"><label>Duração total (minutos)</label><input className="input" type="number" min={1} step={0.5} value={edit.duration_minutes} onChange={(e) => setEdit({ ...edit, duration_minutes: e.target.value })} /></div>
-              <div className="field"><label>Segundos para ver o resultado</label><input className="input" type="number" min={0} max={30} value={edit.reveal_seconds} onChange={(e) => setEdit({ ...edit, reveal_seconds: e.target.value })} /></div>
+              <div className="field"><label>Tempo total das respostas (minutos)</label><input className="input" type="number" min={1} step={0.5} value={edit.duration_minutes} onChange={(e) => setEdit({ ...edit, duration_minutes: e.target.value })} /></div>
+              {edit.auto_advance && <div className="field"><label>Segundos a mostrar o resultado</label><input className="input" type="number" min={0} max={60} value={edit.reveal_seconds} onChange={(e) => setEdit({ ...edit, reveal_seconds: e.target.value })} /></div>}
             </div>
             <div className="callout"><div>
-              <strong>{fmtN(perQ(edit))} segundos por pergunta</strong>
-              <p className="small">{fmtN(Math.max(5, perQ(edit) - edit.reveal_seconds))} s para responder + {edit.reveal_seconds} s a mostrar a resposta certa e a distribuição.</p>
+              <strong>{edit.auto_advance ? fmtN(Math.max(5, perQ(edit) - edit.reveal_seconds)) : fmtN(perQ(edit))} segundos para responder a cada pergunta</strong>
+              <p className="small">{edit.auto_advance
+                ? `Depois mostra a resposta certa e a distribuição durante ${edit.reveal_seconds} s e passa sozinha à seguinte.`
+                : 'Quando o tempo acaba, todos vêem a resposta certa, a explicação e a distribuição. A sessão fica parada até carregar em "Próxima pergunta", para poder comentar.'}</p>
             </div></div>
             <div className="row"><strong style={{ flex: 1 }}>Perguntas ({edit.question_ids.length})</strong>
               <button type="button" className="btn sm ghost" onClick={() => setEdit({ ...edit, question_ids: questions.filter((q) => q.kind === 'sessao' && q.active).map((q) => q.id) })}>Só “sessão”</button>

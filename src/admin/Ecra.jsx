@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { QRCodeSVG } from 'qrcode.react'
-import { Play, Pause, SkipForward, Square, DoorOpen, Users, Maximize2 } from 'lucide-react'
+import { Play, Pause, SkipForward, Square, DoorOpen, Users, Maximize2, Eye } from 'lucide-react'
 import { supabase, rpc, serverNow, setServerTime } from '../lib/supabase'
-import { computeClock, fmtClock } from '../lib/clock'
+import { computeClock } from '../lib/clock'
 import { ArchTimer, Spinner, toast } from '../components/ui'
 import { Leaderboard } from '../pages/Live'
 import { useAdmin } from './AdminApp'
@@ -65,10 +65,10 @@ export default function Ecra() {
   const clk = computeClock(s, now)
   const ended = s.status === 'terminada' || clk.phase === 'fim'
   const q = clk.index >= 0 && clk.index < qs.length ? qs[clk.index] : null
-  const reveal = clk.phase === 'resultado' || s.status === 'pausa'
   const pq = q && res?.per_question?.find((x) => x.question_id === q.id)
-  // durante a pergunta, o formador vê quantos já responderam (não revela a distribuição)
-  const answeredNow = pq?.total ?? null
+  const reveal = !!pq && (clk.phase === 'resultado' || s.status === 'pausa')
+  // durante a pergunta, o formador vê quantos já responderam (sem revelar a distribuição)
+  const answeredNow = res?.answered_now ?? null
   const act = (a) => rpc('ap_admin_live', { p_session: id, p_action: a }).then(setS).catch((e) => toast(e.message))
 
   return (
@@ -76,13 +76,14 @@ export default function Ecra() {
       <div className="screen-top">
         <img src="./brand/academia.png" alt="Academia Pumangol" style={{ height: 40 }} />
         <strong style={{ flex: 1, fontFamily: 'var(--display)', fontSize: '1.2rem' }}>{s.title}</strong>
-        {s.status === 'a_decorrer' && !ended && <span style={{ opacity: .8 }}>Tempo total {fmtClock(clk.totalLeft)}</span>}
+        {s.status === 'a_decorrer' && !ended && clk.phase === 'resultado' && !clk.auto && <span className="tag green" style={{ fontSize: '.9rem' }}>Pausa para comentar</span>}
         <div className="row" style={{ gap: 6 }}>
           {s.status === 'preparada' && <button className="btn sm" onClick={() => act('abrir')}><DoorOpen size={15} />Libertar</button>}
           {['preparada', 'espera'].includes(s.status) && <button className="btn sm leaf" onClick={() => act('iniciar')}><Play size={15} />Iniciar</button>}
           {s.status === 'a_decorrer' && !ended && <button className="btn sm ghost" style={{ color: '#fff' }} onClick={() => act('pausar')}><Pause size={15} />Pausar</button>}
           {s.status === 'pausa' && <button className="btn sm leaf" onClick={() => act('retomar')}><Play size={15} />Retomar</button>}
-          {['a_decorrer', 'pausa'].includes(s.status) && !ended && <button className="btn sm ghost" style={{ color: '#fff' }} onClick={() => act('avancar')}><SkipForward size={15} />Seguinte</button>}
+          {s.status === 'a_decorrer' && clk.phase === 'pergunta' && <button className="btn sm ghost" style={{ color: '#fff' }} onClick={() => act('revelar')}><Eye size={15} />Mostrar resposta já</button>}
+          {['a_decorrer', 'pausa'].includes(s.status) && !ended && <button className={`btn sm ${clk.phase === 'resultado' ? 'leaf' : 'ghost'}`} style={clk.phase === 'resultado' ? undefined : { color: '#fff' }} onClick={() => act('avancar')}><SkipForward size={15} />{clk.index + 1 >= qs.length ? 'Ver classificação' : 'Próxima pergunta'}</button>}
           {['espera', 'a_decorrer', 'pausa'].includes(s.status) && <button className="btn sm danger" onClick={() => act('terminar')}><Square size={15} />Terminar</button>}
           <button className="btn icon ghost" style={{ color: '#fff' }} onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Ecrã inteiro"><Maximize2 size={16} /></button>
         </div>

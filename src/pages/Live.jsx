@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Pause, Trophy, Radio, Hourglass, X } from 'lucide-react'
 import { rpc, serverNow } from '../lib/supabase'
 import { store } from '../lib/store'
-import { computeClock, fmtClock } from '../lib/clock'
+import { computeClock } from '../lib/clock'
 import { ArchTimer, initials } from '../components/ui'
 import { QuestionCard } from './Quiz'
 
@@ -39,29 +39,39 @@ export default function LiveQuiz({ live, participant, onClose }) {
   const ended = s.status === 'terminada' || clk.phase === 'fim'
   const q = clk.index >= 0 && clk.index < qs.length ? qs[clk.index] : null
 
-  // carrega resultados quando uma pergunta fecha e no fim
-  const key = `${s.status}-${clk.index}-${clk.phase === 'pergunta' ? 'p' : clk.phase}`
+  const loadResults = () => rpc('ap_live_results', { p_code: store.code, p_session: s.id, p_participant: participant?.id || null }).then(setResults).catch(() => {})
+
+  // carrega resultados sempre que muda a pergunta ou a fase
+  const key = `${s.status}-${clk.index}-${clk.phase}`
   useEffect(() => {
     if (key === lastKey.current) return
     lastKey.current = key
     setErr('')
-    if (clk.phase === 'resultado' || ended || s.status === 'pausa') {
-      rpc('ap_live_results', { p_code: store.code, p_session: s.id, p_participant: participant?.id || null }).then(setResults).catch(() => {})
-    }
+    loadResults()
   }, [key]) // eslint-disable-line
+
+  const reveal = clk.phase === 'resultado'
+  const perQ = q && results?.per_question?.find((x) => x.question_id === q.id)
+  // se o relógio local chegou ao fim um pouco antes do servidor, tenta outra vez
+  useEffect(() => {
+    const missing = (reveal && q && !perQ) || (ended && !results)
+    if (!missing) return
+    const t = setTimeout(loadResults, 1500)
+    return () => clearTimeout(t)
+  }, [reveal, ended, perQ, results]) // eslint-disable-line
 
   async function answer(choice) {
     if (!q || !participant) return
     setAnswers((a) => ({ ...a, [q.id]: { choice } }))
     try {
       const r = await rpc('ap_submit_live', { p_code: store.code, p_session: s.id, p_participant: participant.id, p_question: q.id, p_choice: choice })
-      if (r.error) { setErr(r.error); return }
-      setAnswers((a) => ({ ...a, [q.id]: { ...r, choice } }))
+      if (r.error) { setErr(r.error); setAnswers((a) => { const x = { ...a }; delete x[q.id]; return x }); return }
     } catch (e) { setErr(e.message) }
   }
 
-  const mine = q ? (answers[q.id] || (results?.me?.answers?.[q.id] && { ...results.me.answers[q.id], correct: undefined })) : null
-  const perQ = q && results?.per_question?.find((x) => x.question_id === q.id)
+  const revealedMine = q && results?.me?.answers?.[q.id]
+  const pendingChoice = q && results?.my_pending?.[q.id]
+  const chosen = q ? (answers[q.id]?.choice ?? revealedMine?.choice ?? (pendingChoice !== undefined ? pendingChoice : undefined)) : undefined
 
   let body
   if (s.status === 'espera' || clk.phase === 'espera') {
@@ -89,17 +99,30 @@ export default function LiveQuiz({ live, participant, onClose }) {
   } else if (s.status === 'pausa') {
     body = <div className="quiz empty" style={{ paddingTop: 60 }}><Pause size={48} /><h2>Sessão em pausa</h2><p>O formador fez uma pausa. A pergunta continua quando a sessão for retomada.</p></div>
   } else if (q) {
-    const reveal = clk.phase === 'resultado'
-    const res = reveal && perQ ? { ...(mine || {}), correct: perQ.correct, explanation: perQ.explanation, is_correct: mine ? mine.choice === perQ.correct : undefined } : (mine?.is_correct !== undefined ? mine : null)
+    const res = reveal && perQ ? {
+      choice: chosen, correct: perQ.correct, explanation: perQ.explanation,
+      is_correct: chosen !== undefined ? chosen === perQ.correct : undefined, points: revealedMine?.points,
+    } : null
     body = (
       <>
         <AnimatePresence mode="wait">
-          <QuestionCard key={q.id + (reveal ? 'r' : '')} q={q} index={clk.index} total={qs.length}
-            result={res} onAnswer={answer} disabled={reveal || !!mine}
-            distribution={reveal ? perQ?.counts : null}
-            extra={reveal ? <span>A próxima pergunta começa em {Math.ceil(clk.remaining)} s</span> : mine ? <span>Resposta registada</span> : null} />
+          <QuestionCard key={q.id + (res ? 'r' : '')} q={q} index={clk.index} total={qs.length}
+            result={res} chosen={chosen} onAnswer={answer} disabled={reveal || chosen !== undefined}
+            distribution={res ? perQ?.counts : null}
+            extra={reveal ? <span>{clk.auto ? `A próxima pergunta começa em ${Math.max(0, Math.ceil(clk.remaining))} s` : 'Tempo terminado'}</span> : chosen !== undefined ? <span>Resposta registada</span> : null} />
         </AnimatePresence>
-        {reveal && !mine && <div className="quiz"><div className="feedback ko">Não respondeu a tempo a esta pergunta.</div></div>}
+        {!reveal && chosen !== undefined && (
+          <div className="quiz"><motion.div className="feedback" style={{ background: 'var(--mist)', color: 'var(--petrol)' }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <Hourglass size={22} /><div><strong>Resposta registada.</strong><p>A resposta certa aparece quando o tempo acabar.</p></div>
+          </motion.div></div>
+        )}
+        {reveal && !perQ && <div className="quiz"><div className="feedback" style={{ background: 'var(--mist)' }}>A carregar o resultado…</div></div>}
+        {reveal && perQ && chosen === undefined && <div className="quiz"><div className="feedback ko">Não respondeu a tempo a esta pergunta.</div></div>}
+        {reveal && perQ && !clk.auto && (
+          <div className="quiz"><motion.div className="feedback" style={{ background: 'var(--leaf-soft)', color: 'var(--petrol)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .6 }}>
+            <Radio size={22} /><div><strong>O formador vai comentar esta pergunta.</strong><p>A próxima pergunta aparece quando ele avançar.</p></div>
+          </motion.div></div>
+        )}
         {err && <div className="quiz"><div className="feedback ko">{err}</div></div>}
       </>
     )
@@ -112,7 +135,7 @@ export default function LiveQuiz({ live, participant, onClose }) {
           {ended ? <span className="live-pill" style={{ background: 'var(--leaf)', color: 'var(--petrol-ink)' }}>Terminado</span> : <span className="live-pill"><span className="live-dot" />Ao vivo</span>}
           <strong style={{ flex: 1 }}>{s.title}</strong>
           {clk.phase === 'pergunta' && s.status === 'a_decorrer' && <ArchTimer remaining={clk.remaining} total={clk.window} />}
-          {s.status === 'a_decorrer' && !ended && <span className="small" style={{ opacity: .8 }}>Total {fmtClock(clk.totalLeft)}</span>}
+          {s.status === 'a_decorrer' && !ended && <span className="small" style={{ opacity: .8 }}>Pergunta {Math.min(clk.index + 1, qs.length)}/{qs.length}</span>}
           {(ended || s.status === 'espera') && <button className="btn icon ghost" style={{ color: '#fff' }} onClick={onClose} aria-label="Fechar"><X size={18} /></button>}
         </div>
       </div>
