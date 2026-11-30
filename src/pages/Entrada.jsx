@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowRight, KeyRound } from 'lucide-react'
@@ -12,8 +12,11 @@ export default function Entrada() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // link/QR com ?c=CÓDIGO: entra automaticamente
+  useEffect(() => { if (code.trim()) go() }, []) // eslint-disable-line
+
   async function go(e) {
-    e.preventDefault()
+    e?.preventDefault()
     if (!code.trim()) return
     setBusy(true); setErr('')
     try {
