@@ -71,6 +71,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-weight: 600; font-size: .875rem; color: var(--muted); }
 .input, .select, .textarea {
+  color: var(--petrol-ink);
   border: 1.5px solid var(--line); border-radius: var(--r-s); padding: 11px 13px; background: var(--white);
   transition: border-color .15s ease;
 }
