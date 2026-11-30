@@ -181,6 +181,7 @@ function Steps6({ b }) {
 }
 
 function Bars({ b }) {
+  const dec = b.items.every((x) => Number.isInteger(x.v)) ? 0 : b.decimals ?? 2
   const max = Math.max(...b.items.map((x) => Math.abs(x.v)))
   const hasNeg = b.items.some((x) => x.v < 0)
   const minV = Math.min(0, ...b.items.map((x) => x.v))
@@ -201,7 +202,7 @@ function Bars({ b }) {
                 <motion.div className={`fill ${it.accent ? 'accent' : ''} ${it.v < 0 ? 'neg' : ''}`} style={{ left: `${left}%` }}
                   initial={{ width: 0 }} whileInView={{ width: `${w}%` }} viewport={{ once: true }} transition={{ duration: .8, delay: i * 0.08, ease: 'easeOut' }} />
               </div>
-              <strong className="r">{fmtN(it.v, 2)}</strong>
+              <strong className="r">{fmtN(it.v, dec)}</strong>
             </div>
           )
         })}

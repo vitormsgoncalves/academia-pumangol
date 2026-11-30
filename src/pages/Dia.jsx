@@ -59,6 +59,7 @@ export default function Dia() {
   const setTab = (t) => setParams({ t }, { replace: true })
 
   useEffect(() => {
+    setDay(null); setLive(null); setLiveOpen(false)
     rpc('ap_get_day', { p_code: store.code, p_day: dayId }).then(setDay).catch(() => setDay(false))
   }, [dayId])
 
@@ -117,9 +118,9 @@ export default function Dia() {
       <main className="wrap" style={{ paddingBottom: 60 }}>
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }} style={{ paddingTop: tab === 'conteudo' ? 0 : 28 }}>
-            {tab === 'conteudo' && <Conteudo day={day} />}
+            {tab === 'conteudo' && <Conteudo key={day.id} day={day} />}
             {tab === 'slides' && <PdfViewer url={fileUrl(day.pdf_path)} fileName={`Dia_${day.number}.pdf`} />}
-            {tab === 'estudo' && <Study day={day} participant={participant} />}
+            {tab === 'estudo' && <Study key={day.id} day={day} participant={participant} />}
             {tab === 'materiais' && <FileList items={day.materials} empty="Ainda não há materiais para este dia." />}
             {tab === 'ao-vivo' && (
               live ? (
